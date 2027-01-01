@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { DEMO_SERIES, type Series } from './data/series';
+import { DEMO_SERIES, MY_DEMO, type Series } from './data/series';
 import { canWatch, resumeEpisode, type Plan, type Sub } from './logic';
 
 const KEY = 'icinema-1';
@@ -77,7 +77,7 @@ function useStoreValue() {
         patch((s) => {
           const position = { ...s.position, [series.id]: Math.max(s.position[series.id] ?? 1, series.free + 1) };
           if (plan !== 'one') return { sub: plan, position };
-          const own = series.id === DEMO_SERIES[0].id || !!series.videos;
+          const own = series.id === MY_DEMO.id || !!series.status;
           return { owned: toggle(s.owned.filter((x) => x !== series.id), series.id), position, sold: s.sold + (own ? series.price : 0) };
         }),
       cancelSub: () => patch(() => ({ sub: '' })),

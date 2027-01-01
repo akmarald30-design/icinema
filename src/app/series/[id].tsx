@@ -35,6 +35,7 @@ export default function SeriesPage() {
         </View>
       </View>
       <Txt>{series.about}</Txt>
+      {series.credit ? <Txt kind="small" muted>{series.credit}</Txt> : null}
       <Button label={current > 1 ? `Продолжить: серия ${current}` : 'Смотреть'} icon="play" onPress={() => watch(current)} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {Array.from({ length: total }, (_, i) => i + 1).map((n) => {

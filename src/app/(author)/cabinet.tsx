@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { Poster } from '../../components/Poster';
 import { Card, Item, LinkButton, Screen, Txt } from '../../components/ui';
-import { DEMO_SERIES } from '../../data/series';
+import { MY_DEMO } from '../../data/series';
 import { DEMO_FUNNEL, DEMO_SALES } from '../../demo';
 import { episodeCount, money, split, TEST_MODE } from '../../logic';
 import { useStore } from '../../store';
@@ -21,7 +21,7 @@ export default function Cabinet() {
   return (
     <Screen mode="author">
       <View>
-        <Txt kind="bold">{DEMO_SERIES[0].author}</Txt>
+        <Txt kind="bold">{MY_DEMO.author}</Txt>
         <Txt kind="small" muted>Кабинет автора</Txt>
       </View>
       <View>
@@ -42,10 +42,10 @@ export default function Cabinet() {
           </View>
         ))}
       </View>
-      <Txt kind="small" muted>{`Пример до налогов. Купите «${DEMO_SERIES[0].name}» как зритель, и доход вырастет.`}</Txt>
+      <Txt kind="small" muted>{`Пример до налогов. Купите «${MY_DEMO.name}» как зритель, и доход вырастет.`}</Txt>
       {store.card ? null : <Item label="Привяжите карту, чтобы получать деньги" onPress={() => router.navigate('/payouts')} />}
       <Txt kind="heading">Мои сериалы</Txt>
-      {[...store.mine, DEMO_SERIES[0]].map((s) => (
+      {[...store.mine, MY_DEMO].map((s) => (
         <Card key={s.id} style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
           <Poster series={s} style={{ width: 66, borderRadius: 12 }} />
           <View style={{ flex: 1, alignItems: 'flex-start' }}>
@@ -75,7 +75,7 @@ export default function Cabinet() {
       ))}
       <Card>
         <Txt kind="heading">Путь зрителя</Txt>
-        <Txt kind="small" muted>{`Пример для «${DEMO_SERIES[0].name}»`}</Txt>
+        <Txt kind="small" muted>{`Пример для «${MY_DEMO.name}»`}</Txt>
         {DEMO_FUNNEL.map(([label, n]) => (
           <View key={label} style={{ marginTop: 8, gap: 5 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>

@@ -1,5 +1,7 @@
-import { Onest_400Regular, Onest_600SemiBold, Onest_700Bold } from '@expo-google-fonts/onest';
-import { Unbounded_700Bold } from '@expo-google-fonts/unbounded';
+import { Onest_400Regular } from '@expo-google-fonts/onest/400Regular';
+import { Onest_600SemiBold } from '@expo-google-fonts/onest/600SemiBold';
+import { Onest_700Bold } from '@expo-google-fonts/onest/700Bold';
+import { Unbounded_700Bold } from '@expo-google-fonts/unbounded/700Bold';
 import { useFonts } from 'expo-font';
 import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';

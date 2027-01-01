@@ -1,12 +1,12 @@
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import { ART } from '../data/art';
-import type { Series } from '../data/series';
+import type { Series, VideoFile } from '../data/series';
 
 /** Первый кадр видео вместо постера. */
-export function VideoThumb({ uri }: { uri: string }) {
+export function VideoThumb({ uri }: { uri: VideoFile }) {
   const player = useVideoPlayer(uri, (p) => {
     p.muted = true;
   });
@@ -17,7 +17,7 @@ export function Poster({ series, style }: { series: Series; style?: StyleProp<Vi
   const art = ART[series.id];
   return (
     <View style={[{ width: '100%', aspectRatio: 3 / 4, borderRadius: 18, overflow: 'hidden', backgroundColor: '#4a1825' }, style]}>
-      {series.videos ? <VideoThumb uri={series.videos[0]} /> : art ? <SvgXml xml={art.poster} width="100%" height="100%" preserveAspectRatio="xMidYMid slice" /> : null}
+      {series.cover ? <Image source={series.cover} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : series.videos ? <VideoThumb uri={series.videos[0]} /> : art ? <SvgXml xml={art.poster} width="100%" height="100%" preserveAspectRatio="xMidYMid slice" /> : null}
     </View>
   );
 }

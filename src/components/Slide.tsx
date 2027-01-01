@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import type { Series } from '../data/series';
+import type { Series, VideoFile } from '../data/series';
 import { episodeCount } from '../logic';
 import { useStore } from '../store';
 import { DEEP, FONT, HOT, INK } from '../theme';
@@ -106,13 +106,17 @@ export const Slide = memo(function Slide({ series, active, width, height, onSeri
 
   const line = lines ? Math.min(lines.length - 1, Math.floor(time / LINE_MS)) : 0;
   const part = lines ? Math.min(1, time / length) : progress;
+  const caption = lines ? lines[line] : series.captions?.[episode - 1]?.find(([from, to]) => time >= from * 1000 && time < to * 1000)?.[2];
   const liked = store.liked.includes(series.id);
   const saved = store.saved.includes(series.id);
 
   return (
     <View style={{ width, height, backgroundColor: DEEP, overflow: 'hidden' }}>
       {series.videos ? (
-        <SlideVideo key={series.videos[episode - 1]} uri={series.videos[episode - 1]} running={running} muted={!store.sound} finished={finished} onProgress={setProgress} onEnd={() => finishRef.current()} />
+        <SlideVideo key={series.videos[episode - 1]} uri={series.videos[episode - 1]} running={running} muted={!store.sound} finished={finished} onProgress={(p, seconds) => {
+            setProgress(p);
+            setTime(seconds * 1000);
+          }} onEnd={() => finishRef.current()} />
       ) : (
         <Scene id={series.id} episode={episode} line={line} focus={series.focus ?? [[50, 50]]} running={running} width={width} height={height} />
       )}
@@ -141,7 +145,7 @@ export const Slide = memo(function Slide({ series, active, width, height, onSeri
           </Defs>
           <Rect width="100%" height="100%" fill={`url(#shade-${series.id})`} />
         </Svg>
-        <View style={styles.captionBox}>{lines ? <Text style={styles.caption}>{lines[line]}</Text> : null}</View>
+        <View style={styles.captionBox}>{caption ? <Text style={styles.caption}>{caption}</Text> : null}</View>
         <Text style={styles.title}>{series.name}</Text>
         <View style={styles.meta}>
           <Text style={styles.metaText}>{`Серия ${episode} из ${total}`}</Text>
@@ -174,16 +178,16 @@ export const Slide = memo(function Slide({ series, active, width, height, onSeri
   );
 });
 
-type VideoProps = { uri: string; running: boolean; muted: boolean; finished: boolean; onProgress: (part: number) => void; onEnd: () => void };
+type VideoProps = { uri: VideoFile; running: boolean; muted: boolean; finished: boolean; onProgress: (part: number, seconds: number) => void; onEnd: () => void };
 
 function SlideVideo({ uri, running, muted, finished, onProgress, onEnd }: VideoProps) {
   const player = useVideoPlayer(uri, (p) => {
-    p.timeUpdateEventInterval = 0.25;
+    p.timeUpdateEventInterval = 0.2;
   });
   const ended = useRef(false);
 
   useEventListener(player, 'timeUpdate', ({ currentTime }) => {
-    if (player.duration > 0 && Number.isFinite(player.duration)) onProgress(Math.min(1, currentTime / player.duration));
+    if (player.duration > 0 && Number.isFinite(player.duration)) onProgress(Math.min(1, currentTime / player.duration), currentTime);
   });
   useEventListener(player, 'playToEnd', () => {
     ended.current = true;
@@ -218,7 +222,7 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   play: { padding: 20, borderRadius: 44, backgroundColor: 'rgba(29,6,13,0.72)' },
   top: { position: 'absolute', left: 18, right: 12, minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pointerEvents: 'box-none' },
-  logo: { fontFamily: FONT.display, fontSize: 20, color: '#fff' },
+  logo: { fontFamily: FONT.display, fontSize: 20, color: '#fff', textShadowColor: 'rgba(29,6,13,0.75)', textShadowRadius: 10 },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 90, paddingHorizontal: 18, paddingBottom: 16, pointerEvents: 'box-none' },
   captionBox: { minHeight: 70, alignItems: 'center', justifyContent: 'flex-end', marginBottom: 14, pointerEvents: 'none' },
   caption: { fontFamily: FONT.heavy, fontSize: 20, lineHeight: 27, color: '#fff', textAlign: 'center', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, overflow: 'hidden', backgroundColor: 'rgba(29,6,13,0.78)' },
