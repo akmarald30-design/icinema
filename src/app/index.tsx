@@ -29,8 +29,9 @@ export default function Welcome() {
       {/* Рамка повёрнута, а картинка в ней повёрнута обратно: получается ровное фото с косым краем. */}
       <View style={[styles.layer, { top: middle, left: -side, right: -side, bottom: -side, borderTopWidth: 5, borderColor: DEEP, transform: [{ rotate: `${-TILT}deg` }] }]}>
         <View style={[StyleSheet.absoluteFill, { transform: [{ rotate: `${TILT}deg` }] }]}>
-          <View style={{ position: 'absolute', left: side, width, top: -rise - 12, height: height - middle + rise + 24 }}>
-            <Image source={require('../../assets/cover/author.jpg')} style={styles.image} resizeMode="cover" />
+          <View style={{ position: 'absolute', left: side, width, top: -rise - 12, height: height - middle + rise + 24, overflow: 'hidden' }}>
+            {/* Сдвиг подобран так, чтобы лицо было видно целиком и на невысоком экране. */}
+            <Image source={require('../../assets/cover/author.jpg')} style={{ position: 'absolute', top: -width * 0.16, width, height: (width * 16) / 9 }} resizeMode="cover" />
             <Shade color="#a51f28" stops={[[0, 0], [0.4, 0.1], [0.78, 0.88], [1, 1]]} />
           </View>
         </View>
