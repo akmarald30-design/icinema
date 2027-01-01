@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-    <title>iCinema</title><meta name="robots" content="noindex"><meta name="description" content="Короткие вертикальные сериалы. Тестовая версия."><meta property="og:title" content="iCinema"><meta property="og:description" content="Короткие вертикальные сериалы. Тестовая версия, покупки ненастоящие."><meta property="og:url" content="https://akmarald30-design.github.io/icinema/"><meta property="og:image" content="https://akmarald30-design.github.io/icinema/f/sintel.jpg"><meta name="theme-color" content="#1d060d">
+    <title>iCinema</title><meta name="robots" content="noindex"><meta name="description" content="Короткие вертикальные сериалы. Тестовая версия, покупки ненастоящие."><meta property="og:title" content="iCinema"><meta property="og:description" content="Короткие вертикальные сериалы. Тестовая версия, покупки ненастоящие."><meta property="og:url" content="https://akmarald30-design.github.io/icinema/"><meta property="og:image" content="https://akmarald30-design.github.io/icinema/f/sintel.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#1d060d">
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
     <style id="expo-reset">
       /* These styles make the body full-height */
@@ -23,7 +23,7 @@
         flex: 1;
       }
     </style>
-  <script>
+  <style>html,body{background:#1d060d}</style><script>
 // Страница живёт внутри рамки, поэтому адреса экранов хранятся в памяти, а не в строке браузера.
 var __B=new URL('./',location.href).href;
 // Если сервер не отдаёт видео частями, перемотка не работает. Тогда скачиваем серию целиком.
@@ -34,7 +34,9 @@ Object.defineProperty(P,'src',{...D,set(u){if(own(u))load(this,u);else{this.__wa
 const pl=P.play,pa=P.pause;P.play=function(){this.__play=true;return pl.call(this)};P.pause=function(){this.__play=false;return pa.call(this)};
 fetch(__B+'f/sintel01.mp4',{headers:{Range:'bytes=0-1'}}).then(r=>{whole=r.status!==206;r.body?.cancel()}).catch(()=>{})}
 var __his,__loc;{
-const st=[{s:null,u:new URL('/','https://icinema.local')}];let i=0;
+// Ссылка вида ?s=sintel&e=2 открывает страницу сериала.
+const q=new URLSearchParams(location.search),s0=q.get('s'),e0=q.get('e');
+const st=[{s:null,u:new URL(s0?'/s/'+encodeURIComponent(s0)+(e0?'?e='+encodeURIComponent(e0):''):'/','https://icinema.local')}];let i=0;
 __his={get state(){return st[i].s},get length(){return st.length},
 pushState(s,t,u){st.splice(++i);st.push({s,u:new URL(u??'',st[i-1].u)})},
 replaceState(s,t,u){st[i]={s,u:new URL(u??'',st[i].u)}},
