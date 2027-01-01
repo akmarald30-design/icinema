@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { canWatch, episodeCount, money, resumeEpisode, split } from './logic.ts';
+
+const s = { id: 'a', name: '', genre: '', author: '', age: '', hook: '', about: '', free: 2, price: 500, videos: ['1', '2', '3', '4'] };
+const none = { owned: [], sub: '' as const };
+
+test('первые серии бесплатные, дальше нужна покупка или подписка', () => {
+  assert.equal(canWatch(s, 2, none), true);
+  assert.equal(canWatch(s, 3, none), false);
+  assert.equal(canWatch(s, 3, { owned: ['a'], sub: '' }), true);
+  assert.equal(canWatch(s, 3, { owned: ['b'], sub: '' }), false);
+  assert.equal(canWatch(s, 4, { owned: [], sub: 'month' }), true);
+});
+
+test('после отмены подписки просмотр возвращается к бесплатной серии', () => {
+  assert.equal(resumeEpisode(s, 4, { owned: [], sub: 'half' }), 4);
+  assert.equal(resumeEpisode(s, 4, none), 2);
+  assert.equal(resumeEpisode(s, undefined, none), 1);
+  assert.equal(resumeEpisode(s, 99, { owned: ['a'], sub: '' }), episodeCount(s));
+});
+
+test('доход делится 70/30 после комиссии магазина', () => {
+  const r = split(500);
+  assert.equal(r.fee, 75);
+  assert.equal(Math.round(r.author * 10) / 10, 297.5);
+  assert.equal(Math.round(r.fee + r.author + r.platform), 500);
+});
+
+test('суммы пишутся с пробелами между тысячами', () => {
+  assert.equal(money(5994), '5\u00a0994\u00a0₸');
+  assert.equal(money(1234567), '1\u00a0234\u00a0567\u00a0₸');
+  assert.equal(money(50), '50\u00a0₸');
+});
