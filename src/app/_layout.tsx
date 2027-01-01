@@ -23,6 +23,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 // У автора светлый фон, поэтому часы и батарея вверху экрана тёмные.
 const AUTHOR_PAGES = ['/join', '/cabinet', '/upload', '/payouts', '/rules'];
 
+// По ссылке приложение открывают и на компьютере. Там оно остаётся шириной с телефон.
 export default function RootLayout() {
   return (
     <StoreProvider>
@@ -43,10 +44,11 @@ function App() {
 
   if (!show) return null;
   return (
-    <View style={{ flex: 1, backgroundColor: INK }}>
+    <View style={[{ flex: 1, backgroundColor: INK }, Platform.OS === 'web' && { width: '100%', maxWidth: 480, marginHorizontal: 'auto', overflow: 'hidden' }]}>
       <StatusBar style={author ? 'dark' : 'light'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: INK } }}>
         <Stack.Screen name="index" />
+        <Stack.Screen name="s/[id]" />
         <Stack.Screen name="(viewer)" options={{ animation: 'fade' }} />
         <Stack.Screen name="(author)" options={{ animation: 'fade' }} />
         <Stack.Screen name="join" />

@@ -34,6 +34,16 @@ export const resumeEpisode = (s: Series, saved: number | undefined, a: Access) =
   return canWatch(s, episode, a) ? episode : Math.min(s.free, episodeCount(s));
 };
 
+/** Адрес, по которому приложение открывается в браузере. */
+export const SITE = 'https://akmarald30-design.github.io/icinema/';
+export const seriesLink = (id: string) => `${SITE}${id}/`;
+
+/** Номер серии из ссылки. Если его нет или он неправильный, возвращает null. */
+export const linkEpisode = (s: Series, raw?: string) => {
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 1 ? Math.min(n, episodeCount(s)) : null;
+};
+
 /** Делим то, что осталось после комиссии магазина. Налоги и возвраты здесь не учтены. */
 export const split = (gross: number) => {
   const fee = gross * STORE_FEE;

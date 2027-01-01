@@ -2,6 +2,8 @@ import Svg, { Path } from 'react-native-svg';
 
 const PATHS = {
   play: 'M7 4l13 8-13 8z',
+  film: 'M3 7h12v10H3zM15 11l6-3v8l-6-3',
+  share: 'M12 15V3M8 7l4-4 4 4M6 11v9h12v-9',
   heart: 'M12 20S4 15 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z',
   save: 'M6 4h12v16l-6-4-6 4z',
   list: 'M4 6h16M4 12h16M4 18h10',

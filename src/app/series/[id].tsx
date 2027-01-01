@@ -7,6 +7,7 @@ import { NotFound } from '../../components/NotFound';
 import { Poster } from '../../components/Poster';
 import { Button, LinkButton, Screen, Txt } from '../../components/ui';
 import { episodeCount, episodesText } from '../../logic';
+import { shareSeries } from '../../share';
 import { useStore } from '../../store';
 import { HOT, INK } from '../../theme';
 
@@ -59,6 +60,7 @@ export default function SeriesPage() {
         })}
       </View>
       {store.can(series, total) ? null : <LinkButton label="Открыть все серии" onPress={() => pay()} />}
+      {series.status ? null : <LinkButton label="Поделиться сериалом" onPress={() => shareSeries(series.id, store.toast)} />}
       <LinkButton label="Закрыть" onPress={close} />
     </Screen>
   );

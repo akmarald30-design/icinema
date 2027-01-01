@@ -33,6 +33,7 @@ npm test
 |---|---|
 | `src/app/(viewer)` | Лента, каталог, «Моё» |
 | `src/app/(author)` | Кабинет, загрузка, выплаты, правила |
+| `src/app/s` | Экран для тех, кто пришёл по ссылке на сериал |
 | `src/app/paywall` | Экран покупки |
 | `src/logic.ts` | Цены, доступ к сериям, раздел дохода |
 | `src/store.tsx` | Данные приложения |
@@ -40,7 +41,14 @@ npm test
 
 ## Тестовые видео
 
-В `assets/demo` лежат открытые фильмы [Sintel](https://durian.blender.org) и [Tears of Steel](https://mango.blender.org), © Blender Foundation, лицензия [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Фильмы нарезаны на серии (40 и 10), кадр обрезан под вертикальный экран, добавлены русские субтитры.
+В `assets/demo` лежат открытые фильмы [Sintel](https://durian.blender.org) и [Tears of Steel](https://mango.blender.org), © Blender Foundation, лицензия [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Фильмы нарезаны на серии (40 и 10), кадр обрезан под вертикальный экран, добавлены русские субтитры. Кадры из Tears of Steel стоят и на первом экране (`assets/cover`).
+
+## Ссылки
+
+- Первый экран: <https://akmarald30-design.github.io/icinema/>
+- Сериал: `https://akmarald30-design.github.io/icinema/sintel/`, с нужной серии: `…/sintel/?e=2`
+
+Веб-версия лежит в ветке `gh-pages`.
 
 ## Дальше
 

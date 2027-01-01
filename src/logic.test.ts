@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { canWatch, clock, episodeCount, episodesText, money, resumeEpisode, split } from './logic.ts';
+import { canWatch, clock, episodeCount, episodesText, linkEpisode, money, resumeEpisode, split } from './logic.ts';
 
 const s = { id: 'a', name: '', genre: '', author: '', age: '', hook: '', about: '', free: 2, price: 500, videos: ['1', '2', '3', '4'] };
 const none = { owned: [], sub: '' as const };
@@ -12,6 +12,12 @@ test('первые серии бесплатные, дальше нужна по
   assert.equal(canWatch(s, 3, { owned: ['a'], sub: '' }), true);
   assert.equal(canWatch(s, 3, { owned: ['b'], sub: '' }), false);
   assert.equal(canWatch(s, 4, { owned: [], sub: 'month' }), true);
+});
+
+test('номер серии из ссылки проверяется', () => {
+  assert.equal(linkEpisode(s, '3'), 3);
+  assert.equal(linkEpisode(s, '99'), 4);
+  for (const bad of [undefined, '', '0', '-1', '1.5', 'abc']) assert.equal(linkEpisode(s, bad), null);
 });
 
 test('после отмены подписки просмотр возвращается к бесплатной серии', () => {

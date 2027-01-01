@@ -6,6 +6,7 @@ import { Card, Item, LinkButton, Screen, Txt } from '../../components/ui';
 import { MY_DEMO } from '../../data/series';
 import { DEMO_FUNNEL, DEMO_SALES } from '../../demo';
 import { episodeCount, money, split, TEST_MODE } from '../../logic';
+import { shareSeries } from '../../share';
 import { useStore } from '../../store';
 import { HOT, INK, SOFT } from '../../theme';
 
@@ -62,13 +63,17 @@ export default function Cabinet() {
                 />
               ) : null
             ) : (
-              <LinkButton
-                label="Посмотреть как зритель"
-                onPress={() => {
-                  store.setTarget(s.id);
-                  router.replace('/feed');
-                }}
-              />
+              <>
+                <LinkButton
+                  label="Посмотреть как зритель"
+                  onPress={() => {
+                    store.setTarget(s.id);
+                    router.replace('/feed');
+                  }}
+                />
+                {/* Загруженные сериалы пока только на этом телефоне, по ссылке их никто не увидит. */}
+                {s.status ? null : <LinkButton label="Ссылка для Instagram" onPress={() => shareSeries(s.id, store.toast)} />}
+              </>
             )}
           </View>
         </Card>
