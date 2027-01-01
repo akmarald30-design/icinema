@@ -1,4 +1,4 @@
-import { useIsFocused } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, FlatList, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
@@ -45,7 +45,7 @@ export default function Feed() {
 
   if (!catalog.length) {
     return (
-      <Screen mode="viewer">
+      <Screen mode="viewer" onBack={() => router.navigate('/catalog')}>
         <Txt kind="title">Лента пуста</Txt>
         <Txt muted>Вы скрыли всех авторов. Вернуть их можно в разделе «Моё».</Txt>
       </Screen>

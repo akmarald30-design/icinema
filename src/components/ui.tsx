@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { close } from '../close';
 import { useStore } from '../store';
 import { DARK, FONT, HOT, INK, LIGHT, ThemeContext, useTheme } from '../theme';
 import { Icon, type IconName } from './Icon';
@@ -25,15 +26,35 @@ const text = StyleSheet.create({
   small: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 20 },
 });
 
-/** Прокручиваемый экран. mode задаёт цвета зрителя или автора. */
-export function Screen({ mode, modal, children }: { mode: 'viewer' | 'author'; modal?: boolean; children: ReactNode }) {
+/** «Назад» всегда на виду: стоит над прокруткой. */
+function Back({ label, onPress }: { label: string; onPress: () => void }) {
+  const t = useTheme();
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.back, { opacity: pressed ? 0.7 : 1 }]}>
+      <Icon name="prev" size={22} color={t.text} />
+      <Txt kind="bold">{label}</Txt>
+    </Pressable>
+  );
+}
+
+type ScreenProps = { mode: 'viewer' | 'author'; modal?: boolean; onBack?: () => void; backLabel?: string; children: ReactNode };
+
+/** Прокручиваемый экран. mode задаёт цвета зрителя или автора. У окон (modal) кнопка «Назад» есть всегда. */
+export function Screen({ mode, modal, onBack = modal ? close : undefined, backLabel = 'Назад', children }: ScreenProps) {
   const t = mode === 'author' ? LIGHT : DARK;
   const insets = useSafeAreaInsets();
+  // На iPhone окно не доходит до верха экрана, поэтому отступ под часы ему не нужен.
+  const top = modal && Platform.OS === 'ios' ? 0 : insets.top;
   return (
     <ThemeContext.Provider value={t}>
+      {onBack ? (
+        <View style={{ paddingTop: top + 8, paddingHorizontal: 10, alignItems: 'flex-start', backgroundColor: t.bg }}>
+          <Back label={backLabel} onPress={onBack} />
+        </View>
+      ) : null}
       <ScrollView
         style={{ flex: 1, backgroundColor: t.bg }}
-        contentContainerStyle={{ padding: 20, paddingTop: modal ? 24 : insets.top + 20, paddingBottom: (modal ? insets.bottom : 0) + 28, gap: 18 }}
+        contentContainerStyle={{ padding: 20, paddingTop: onBack ? 8 : top + 20, paddingBottom: (modal ? insets.bottom : 0) + 28, gap: 18 }}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets>
         {children}
@@ -130,6 +151,7 @@ export function Toast() {
 const styles = StyleSheet.create({
   button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 54, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 16 },
   buttonText: { fontFamily: FONT.heavy, fontSize: 17, textAlign: 'center', flexShrink: 1 },
+  back: { minHeight: 48, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 6 },
   link: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   card: { padding: 16, borderRadius: 20, gap: 6 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 16 },

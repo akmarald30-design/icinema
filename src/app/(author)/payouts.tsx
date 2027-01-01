@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { Button, Card, LinkButton, Screen, Txt } from '../../components/ui';
@@ -11,7 +12,7 @@ export default function Payouts() {
   const light = { color: '#ffeeec' };
 
   return (
-    <Screen mode="author">
+    <Screen mode="author" onBack={() => router.navigate('/cabinet')}>
       <Txt kind="title">Выплаты</Txt>
       <View style={{ aspectRatio: 1.7, borderRadius: 22, padding: 20, justifyContent: 'space-between', overflow: 'hidden', backgroundColor: INK }}>
         <View style={{ position: 'absolute', right: -60, top: -70, width: 220, height: 220, borderRadius: 110, backgroundColor: HOT }} />

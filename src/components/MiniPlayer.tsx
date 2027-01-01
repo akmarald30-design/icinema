@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { openPlayer } from '../close';
 import type { Series } from '../data/series';
 import { episodeCount } from '../logic';
 import { useStore } from '../store';
@@ -68,7 +69,7 @@ function Window({ series }: { series: Series }) {
   const open = () => {
     if (Date.now() - dragged.current < 300) return;
     store.setTarget(series.id);
-    router.dismissTo('/feed');
+    openPlayer();
   };
 
   return (

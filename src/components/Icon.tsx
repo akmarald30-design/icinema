@@ -21,6 +21,7 @@ const PATHS = {
   up: 'M12 19V5M6 11l6-6 6 6',
   down: 'M12 5v14M6 13l6 6 6-6',
   close: 'M6 6l12 12M18 6L6 18',
+  prev: 'M15 5l-7 7 7 7',
   next: 'M9 5l7 7-7 7',
   file: 'M12 16V4M7 9l5-5 5 5M4 20h16',
   pause: 'M8 5v14M16 5v14',

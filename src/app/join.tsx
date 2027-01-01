@@ -18,7 +18,7 @@ export default function Join() {
   const [checked, setChecked] = useState<number[]>([]);
 
   return (
-    <Screen mode="author">
+    <Screen mode="author" onBack={() => (router.canGoBack() ? router.back() : router.replace('/'))}>
       <Txt kind="title">Ваш сериал. 70% дохода вам</Txt>
       <Txt>Прочитайте правила и отметьте все пункты.</Txt>
       <Rules />
@@ -37,7 +37,7 @@ export default function Join() {
           router.replace('/payouts');
         }}
       />
-      <LinkButton label="Перейти к просмотру" onPress={() => router.replace('/feed')} />
+      <LinkButton label="Перейти к просмотру" onPress={() => router.dismissTo('/catalog')} />
     </Screen>
   );
 }

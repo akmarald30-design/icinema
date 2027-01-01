@@ -12,7 +12,7 @@ export default function Mine() {
   const info = (page: string) => router.push({ pathname: '/info/[page]', params: { page } });
 
   return (
-    <Screen mode="viewer">
+    <Screen mode="viewer" onBack={() => router.navigate('/catalog')}>
       <Txt kind="title">Моё</Txt>
       <Card>
         <Txt kind="heading">{store.sub === 'month' ? 'Подписка на месяц' : store.sub === 'half' ? 'Подписка на полгода' : 'Подписки нет'}</Txt>

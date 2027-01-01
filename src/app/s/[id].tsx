@@ -26,7 +26,7 @@ export default function SeriesLink() {
     if (!store.can(series, episode)) return router.push({ pathname: '/paywall/[id]', params: { id: series.id, episode: String(episode) } });
     store.setEpisode(series.id, episode);
     store.setTarget(series.id);
-    router.replace('/feed');
+    router.push('/feed');
   };
 
   return (
@@ -47,7 +47,7 @@ export default function SeriesLink() {
         <Button label={first === 1 ? 'Смотреть с начала' : `Смотреть серию ${first}`} icon="play" onPress={() => open(first)} />
         {other === first ? null : <LinkButton label={other === 1 ? 'Начать с первой серии' : `Начало уже видели? Серия ${other}`} onPress={() => open(other)} />}
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Small label="Все сериалы" onPress={() => router.replace('/catalog')} />
+          <Small label="Все сериалы" onPress={() => router.push('/catalog')} />
           <Small label="Я автор" onPress={() => router.push('/cabinet')} />
         </View>
       </View>

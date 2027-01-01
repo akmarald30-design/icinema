@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { close } from '../../close';
+import { close, openPlayer } from '../../close';
 import { NotFound } from '../../components/NotFound';
 import { Button, LinkButton, Screen, Txt } from '../../components/ui';
 import { episodeCount, plansFor, TEST_MODE, type Plan } from '../../logic';
@@ -25,7 +25,7 @@ export default function Paywall() {
     store.buy(series, plan.id, episode);
     store.setTarget(series.id);
     store.toast(plan.id === 'one' ? 'Сериал открыт. Приятного просмотра!' : 'Все сериалы открыты!');
-    router.dismissTo('/feed');
+    openPlayer();
   };
 
   return (

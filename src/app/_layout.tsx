@@ -10,6 +10,7 @@ import { Fragment, useEffect } from 'react';
 import { Platform, View } from 'react-native';
 import { FullWindowOverlay } from 'react-native-screens';
 
+import { rememberTab } from '../close';
 import { MiniPlayer } from '../components/MiniPlayer';
 import { Toast } from '../components/ui';
 import { StoreProvider, useStore } from '../store';
@@ -34,7 +35,9 @@ export default function RootLayout() {
 
 function App() {
   const { ready } = useStore();
-  const author = AUTHOR_PAGES.includes(usePathname());
+  const path = usePathname();
+  const author = AUTHOR_PAGES.includes(path);
+  useEffect(() => rememberTab(path), [path]);
   const [loaded, error] = useFonts({ Onest_400Regular, Onest_600SemiBold, Onest_700Bold, Unbounded_700Bold });
   const show = ready && (loaded || !!error);
 

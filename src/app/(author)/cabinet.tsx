@@ -20,7 +20,7 @@ export default function Cabinet() {
   ];
 
   return (
-    <Screen mode="author">
+    <Screen mode="author" backLabel="На главную" onBack={() => router.dismissTo('/')}>
       <View>
         <Txt kind="bold">{MY_DEMO.author}</Txt>
         <Txt kind="small" muted>Кабинет автора</Txt>
@@ -68,7 +68,7 @@ export default function Cabinet() {
                   label="Посмотреть как зритель"
                   onPress={() => {
                     store.setTarget(s.id);
-                    router.replace('/feed');
+                    router.dismissTo('/feed');
                   }}
                 />
                 {/* Загруженные сериалы пока только на этом телефоне, по ссылке их никто не увидит. */}
@@ -93,7 +93,7 @@ export default function Cabinet() {
           </View>
         ))}
       </Card>
-      <LinkButton label="Перейти к просмотру" onPress={() => router.replace('/feed')} />
+      <LinkButton label="Перейти к просмотру" onPress={() => router.dismissTo('/catalog')} />
     </Screen>
   );
 }

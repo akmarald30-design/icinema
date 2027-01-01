@@ -6,8 +6,8 @@ export default function ViewerLayout() {
     <AppTabs
       theme={DARK}
       tabs={[
-        { name: 'feed', title: 'Лента', icon: 'play' },
         { name: 'catalog', title: 'Каталог', icon: 'search' },
+        { name: 'feed', title: 'Лента', icon: 'play' },
         { name: 'mine', title: 'Моё', icon: 'person' },
       ]}
     />

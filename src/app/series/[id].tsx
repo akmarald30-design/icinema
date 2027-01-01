@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
-import { close } from '../../close';
+import { close, openPlayer } from '../../close';
 import { Icon } from '../../components/Icon';
 import { NotFound } from '../../components/NotFound';
 import { Poster } from '../../components/Poster';
@@ -22,7 +22,7 @@ export default function SeriesPage() {
   const watch = (episode: number) => {
     store.setEpisode(series.id, episode);
     store.setTarget(series.id);
-    router.dismissTo('/feed');
+    openPlayer();
   };
 
   return (

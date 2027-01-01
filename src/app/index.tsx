@@ -37,7 +37,7 @@ export default function Welcome() {
         </View>
       </View>
 
-      <Half label="Смотреть сериалы" note="Первые серии бесплатно" icon="play" color={HOT} style={{ top: 0, height: middle, paddingBottom: rise + 14 }} onPress={() => router.replace('/feed')} />
+      <Half label="Смотреть сериалы" note="Первые серии бесплатно" icon="play" color={HOT} style={{ top: 0, height: middle, paddingBottom: rise + 14 }} onPress={() => router.push('/catalog')} />
       <Half label="Я автор" note="Загружаю и получаю 70%" icon="film" color="#ffeeec" style={{ top: middle, bottom: 0, paddingBottom: insets.bottom + 34 }} onPress={() => router.push('/cabinet')} />
       <Text accessibilityRole="header" style={[styles.logo, { top: insets.top + 18 }]}>iCinema</Text>
     </View>

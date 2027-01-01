@@ -183,7 +183,7 @@ export const Slide = memo(function Slide({ series, active, awake, width, height,
           </Svg>
         </View>
         <View style={[styles.top, { top: insets.top + 12 }]}>
-          <Text style={styles.logo}>iCinema</Text>
+          <Text style={[styles.logo, { marginLeft: 50 }]}>iCinema</Text>
           {series.videos ? <Round icon={store.sound ? 'sound' : 'mute'} label="Звук" onPress={store.toggleSound} /> : null}
         </View>
         {ui === 'controls' || paused ? (
@@ -219,6 +219,11 @@ export const Slide = memo(function Slide({ series, active, awake, width, height,
           <Round icon="flag" label="Пожаловаться" onPress={() => router.push({ pathname: '/report/[id]', params: { id: series.id } })} />
         </View>
       </Animated.View>
+
+      {/* «Назад» не исчезает вместе с остальными кнопками. */}
+      <View style={{ position: 'absolute', left: 10, top: insets.top + 12 }}>
+        <Round icon="prev" label="Назад в каталог" onPress={() => router.navigate('/catalog')} />
+      </View>
 
       <View style={styles.bottom}>
         {caption ? <Text style={styles.caption}>{caption}</Text> : null}

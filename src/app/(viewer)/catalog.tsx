@@ -16,7 +16,7 @@ export default function Catalog() {
   const started = store.catalog.filter((s) => (store.position[s.id] ?? 1) > 1);
 
   return (
-    <Screen mode="viewer">
+    <Screen mode="viewer" backLabel="На главную" onBack={() => router.dismissTo('/')}>
       <Txt kind="title">Что посмотреть</Txt>
       <Field label="Поиск" value={query} onChangeText={setQuery} returnKeyType="search" autoCorrect={false} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>

@@ -58,7 +58,7 @@ export default function Upload() {
   };
 
   return (
-    <Screen mode="author">
+    <Screen mode="author" onBack={() => router.navigate('/cabinet')}>
       <Txt kind="title">Новый сериал</Txt>
       <Pressable accessibilityRole="button" onPress={pick} style={{ minHeight: 120, borderWidth: 2, borderStyle: 'dashed', borderColor: INK, borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
         <Icon name="file" size={30} color={INK} />
