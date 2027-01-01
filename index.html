@@ -37,10 +37,13 @@ var __his,__loc;{
 // Ссылка вида ?s=sintel&e=2 открывает страницу сериала.
 const q=new URLSearchParams(location.search),s0=q.get('s'),e0=q.get('e');
 const st=[{s:null,u:new URL(s0?'/s/'+encodeURIComponent(s0)+(e0?'?e='+encodeURIComponent(e0):''):'/','https://icinema.local')}];let i=0;
+// Когда страница открыта сама по себе, кнопка «Назад» телефона листает экраны приложения.
+const H=window.top===window?window.history:null,fire=()=>dispatchEvent(new PopStateEvent('popstate',{state:st[i].s}));
+if(H){H.replaceState({k:0},'');addEventListener('popstate',e=>{if(!e.isTrusted)return;e.stopImmediatePropagation();i=Math.min(st.length-1,Math.max(0,e.state?.k??0));fire()},true)}
 __his={get state(){return st[i].s},get length(){return st.length},
-pushState(s,t,u){st.splice(++i);st.push({s,u:new URL(u??'',st[i-1].u)})},
+pushState(s,t,u){st.splice(++i);st.push({s,u:new URL(u??'',st[i-1].u)});H?.pushState({k:i},'')},
 replaceState(s,t,u){st[i]={s,u:new URL(u??'',st[i].u)}},
-go(n){const k=Math.min(st.length-1,Math.max(0,i+(n||0)));setTimeout(()=>{i=k;dispatchEvent(new PopStateEvent('popstate',{state:st[i].s}))})},
+go(n){const k=Math.min(st.length-1,Math.max(0,i+(n||0)));if(H&&k!==i)return H.go(k-i);setTimeout(()=>{i=k;dispatchEvent(new PopStateEvent('popstate',{state:st[i].s}))})},
 back(){this.go(-1)},forward(){this.go(1)}};
 __loc={reload(){location.reload()},assign(){},replace(){},toString(){return st[i].u.href}};
 for(const k of['href','pathname','search','hash','origin','host','protocol'])Object.defineProperty(__loc,k,{get:()=>st[i].u[k],set(){}});
