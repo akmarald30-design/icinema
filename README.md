@@ -39,6 +39,18 @@ npm test
 | `src/store.tsx` | Данные приложения |
 | `src/data` | Примеры сериалов и рисунки |
 
+## Сервер
+
+В `supabase/migrations` лежит база для Supabase: авторы, сериалы, серии, покупки, жалобы и правила, кто что может смотреть. Приложение к ней пока не подключено.
+
+Правила проверяются на временной базе (нужен PostgreSQL 15 или новее, запускать не от root):
+
+```bash
+supabase/tests/run.sh
+```
+
+Пока в таблице `settings` стоит `test_mode = true`, покупки ненастоящие. Перед приёмом денег его нужно выключить. Ещё не сделано: удаление аккаунта и проверка покупок App Store и Google Play.
+
 ## Тестовые видео
 
 В `assets/demo` лежат открытые фильмы [Sintel](https://durian.blender.org) и [Tears of Steel](https://mango.blender.org), © Blender Foundation, лицензия [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Фильмы нарезаны на серии (40 и 10), кадр обрезан под вертикальный экран, добавлены русские субтитры. Кадры из Tears of Steel стоят и на первом экране (`assets/cover`).
