@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { canWatch, episodeCount, money, resumeEpisode, split } from './logic.ts';
+import { canWatch, clock, episodeCount, episodesText, money, resumeEpisode, split } from './logic.ts';
 
 const s = { id: 'a', name: '', genre: '', author: '', age: '', hook: '', about: '', free: 2, price: 500, videos: ['1', '2', '3', '4'] };
 const none = { owned: [], sub: '' as const };
@@ -32,4 +32,14 @@ test('суммы пишутся с пробелами между тысячам�
   assert.equal(money(5994), '5\u00a0994\u00a0₸');
   assert.equal(money(1234567), '1\u00a0234\u00a0567\u00a0₸');
   assert.equal(money(50), '50\u00a0₸');
+});
+
+test('число серий склоняется по-русски', () => {
+  const words = [1, 3, 5, 11, 21, 40, 112].map((n) => episodesText(n).replace('\u00a0', ' '));
+  assert.deepEqual(words, ['1 серия', '3 серии', '5 серий', '11 серий', '21 серия', '40 серий', '112 серий']);
+});
+
+test('время пишется минутами и секундами', () => {
+  assert.equal(clock(5.9), '0:05');
+  assert.equal(clock(75), '1:15');
 });

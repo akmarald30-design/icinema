@@ -73,7 +73,7 @@ export default function Feed() {
           windowSize={3}
           getItemLayout={(_, i) => ({ length: size.height, offset: size.height * i, index: i })}
           renderItem={({ item, index: i }) => (
-            <Slide series={item} active={i === current && focused && awake} width={size.width} height={size.height} onSeriesEnd={() => go((i + 1) % catalog.length, i + 1 < catalog.length)} />
+            <Slide series={item} active={i === current && focused} awake={awake} width={size.width} height={size.height} onSeriesEnd={() => go((i + 1) % catalog.length, i + 1 < catalog.length)} />
           )}
         />
       ) : null}

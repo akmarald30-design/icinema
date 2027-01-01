@@ -6,7 +6,7 @@ import { Icon } from '../../components/Icon';
 import { NotFound } from '../../components/NotFound';
 import { Poster } from '../../components/Poster';
 import { Button, LinkButton, Screen, Txt } from '../../components/ui';
-import { episodeCount } from '../../logic';
+import { episodeCount, episodesText } from '../../logic';
 import { useStore } from '../../store';
 import { HOT, INK } from '../../theme';
 
@@ -17,7 +17,7 @@ export default function SeriesPage() {
   if (!series) return <NotFound />;
   const total = episodeCount(series);
   const current = store.episodeOf(series);
-  const pay = () => router.push({ pathname: '/paywall/[id]', params: { id: series.id } });
+  const pay = (episode = series.free + 1) => router.push({ pathname: '/paywall/[id]', params: { id: series.id, episode: String(episode) } });
   const watch = (episode: number) => {
     store.setEpisode(series.id, episode);
     store.setTarget(series.id);
@@ -37,6 +37,10 @@ export default function SeriesPage() {
       <Txt>{series.about}</Txt>
       {series.credit ? <Txt kind="small" muted>{series.credit}</Txt> : null}
       <Button label={current > 1 ? `Продолжить: серия ${current}` : 'Смотреть'} icon="play" onPress={() => watch(current)} />
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <Txt kind="heading">{episodesText(total)}</Txt>
+        <Txt kind="small" muted>{store.can(series, total) ? 'Все открыты' : `Первые ${series.free} бесплатно`}</Txt>
+      </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {Array.from({ length: total }, (_, i) => i + 1).map((n) => {
           const open = store.can(series, n);
@@ -46,15 +50,15 @@ export default function SeriesPage() {
               key={n}
               accessibilityRole="button"
               accessibilityLabel={`Серия ${n}${open ? '' : ', платная'}`}
-              onPress={() => (open ? watch(n) : pay())}
-              style={{ width: 60, height: 50, borderRadius: 14, flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? HOT : '#4a1825' }}>
+              onPress={() => (open ? watch(n) : pay(n))}
+              style={{ flexGrow: 1, flexBasis: 58, maxWidth: 80, height: 50, borderRadius: 14, flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? HOT : '#4a1825' }}>
               <Txt kind="bold" style={on && { color: INK }}>{n}</Txt>
               {open ? null : <Icon name="lock" size={14} color="#ffeeec" />}
             </Pressable>
           );
         })}
       </View>
-      {store.can(series, total) ? null : <LinkButton label="Открыть все серии" onPress={pay} />}
+      {store.can(series, total) ? null : <LinkButton label="Открыть все серии" onPress={() => pay()} />}
       <LinkButton label="Закрыть" onPress={close} />
     </Screen>
   );

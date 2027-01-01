@@ -31,6 +31,10 @@ function useStoreValue() {
   const [target, setTarget] = useState<string | null>(null);
   const [sound, setSound] = useState(true);
   const [message, setMessage] = useState('');
+  /** Окошко, в котором сериал продолжается поверх других экранов. */
+  const [mini, setMini] = useState<string | null>(null);
+  /** Где остановились внутри серии, чтобы окошко и лента продолжали с одного места. */
+  const clocks = useRef<Record<string, { episode: number; seconds: number }>>({});
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
@@ -52,6 +56,14 @@ function useStoreValue() {
     timer.current = setTimeout(() => setMessage(''), 2600);
   }, []);
 
+  const saveClock = useCallback((id: string, episode: number, seconds: number) => {
+    clocks.current[id] = { episode, seconds };
+  }, []);
+  const clockOf = useCallback((id: string, episode: number) => {
+    const c = clocks.current[id];
+    return c && c.episode === episode ? c.seconds : 0;
+  }, []);
+
   return useMemo(() => {
     const every = [...mine, ...DEMO_SERIES];
     return {
@@ -63,6 +75,10 @@ function useStoreValue() {
       message,
       toast,
       setTarget,
+      mini,
+      setMini,
+      saveClock,
+      clockOf,
       catalog: every.filter((s) => s.status !== 'review' && !state.hidden.includes(s.author)),
       find: (id?: string) => every.find((s) => s.id === id),
       can: (s: Series, episode: number) => canWatch(s, episode, state),
@@ -73,9 +89,9 @@ function useStoreValue() {
       toggleSound: () => setSound((v) => !v),
       hide: (author: string) => patch((s) => ({ hidden: [...new Set([...s.hidden, author])] })),
       unhide: (author: string) => patch((s) => ({ hidden: s.hidden.filter((x) => x !== author) })),
-      buy: (series: Series, plan: Plan['id']) =>
+      buy: (series: Series, plan: Plan['id'], episode: number) =>
         patch((s) => {
-          const position = { ...s.position, [series.id]: Math.max(s.position[series.id] ?? 1, series.free + 1) };
+          const position = { ...s.position, [series.id]: episode };
           if (plan !== 'one') return { sub: plan, position };
           const own = series.id === MY_DEMO.id || !!series.status;
           return { owned: toggle(s.owned.filter((x) => x !== series.id), series.id), position, sold: s.sold + (own ? series.price : 0) };
@@ -89,9 +105,10 @@ function useStoreValue() {
         setState(EMPTY);
         setMine([]);
         setTarget(null);
+        setMini(null);
       },
     };
-  }, [state, ready, mine, target, sound, message, toast, patch]);
+  }, [state, ready, mine, target, sound, message, toast, patch, mini, saveClock, clockOf]);
 }
 
 const Context = createContext<ReturnType<typeof useStoreValue> | null>(null);

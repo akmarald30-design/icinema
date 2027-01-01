@@ -6,12 +6,17 @@ import { useFonts } from 'expo-font';
 import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
-import { View } from 'react-native';
+import { Fragment, useEffect } from 'react';
+import { Platform, View } from 'react-native';
+import { FullWindowOverlay } from 'react-native-screens';
 
+import { MiniPlayer } from '../components/MiniPlayer';
 import { Toast } from '../components/ui';
 import { StoreProvider, useStore } from '../store';
 import { INK } from '../theme';
+
+// На iPhone модальные окна лежат выше остального, поэтому сообщения выводим отдельным слоем.
+const Overlay = Platform.OS === 'ios' ? FullWindowOverlay : Fragment;
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -50,7 +55,10 @@ function App() {
         <Stack.Screen name="report/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="info/[page]" options={{ presentation: 'modal' }} />
       </Stack>
-      <Toast />
+      <Overlay>
+        <MiniPlayer />
+        <Toast />
+      </Overlay>
     </View>
   );
 }

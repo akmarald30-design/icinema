@@ -1,24 +1,27 @@
-import { useEventListener } from 'expo';
 import { router } from 'expo-router';
-import { useVideoPlayer, VideoView } from 'expo-video';
-import { memo, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { VideoView } from 'expo-video';
+import { memo, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { Animated, Platform, Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import type { Series, VideoFile } from '../data/series';
+import type { Series } from '../data/series';
 import { episodeCount } from '../logic';
 import { useStore } from '../store';
 import { DEEP, FONT, HOT, INK } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { Scene } from './Scene';
+import { Scrubber } from './Scrubber';
+import { useEpisodePlayer } from './useEpisodePlayer';
 
 const LINE_MS = 3400;
-const DOUBLE_TAP_MS = 280;
+const DOUBLE_TAP_MS = 260;
+const STEP = 10;
 
-type Props = { series: Series; active: boolean; width: number; height: number; onSeriesEnd: () => void };
+type Props = { series: Series; active: boolean; awake: boolean; width: number; height: number; onSeriesEnd: () => void };
+type Seekable = { seek: (seconds: number) => void };
 
-export const Slide = memo(function Slide({ series, active, width, height, onSeriesEnd }: Props) {
+export const Slide = memo(function Slide({ series, active, awake, width, height, onSeriesEnd }: Props) {
   const store = useStore();
   const insets = useSafeAreaInsets();
   const episode = store.episodeOf(series);
@@ -29,26 +32,49 @@ export const Slide = memo(function Slide({ series, active, width, height, onSeri
   const [paused, setPaused] = useState(false);
   const [finished, setFinished] = useState(false);
   const [time, setTime] = useState(0);
-  const [progress, setProgress] = useState(0);
-  const [burst, setBurst] = useState(0);
+  const [videoLength, setVideoLength] = useState(0);
+  const [scrubbing, setScrubbing] = useState(false);
+  const [flash, setFlash] = useState<{ icon: IconName; side: 'left' | 'center' | 'right'; key: number } | null>(null);
+  // info: название и кнопки; controls: ещё и пауза с перемоткой; clean: только видео.
+  const [ui, setUi] = useState<'info' | 'controls' | 'clean'>('info');
+  const [fade] = useState(() => new Animated.Value(1));
+  const video = useRef<Seekable>(null);
   const lastTap = useRef(0);
   const tapTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const running = active && !paused;
-  const length = (lines?.length ?? 1) * LINE_MS + 400;
 
-  const restart = () => {
-    setTime(0);
-    setProgress(0);
+  // Видео при выходе из приложения продолжает играть в окошке, рисованная сцена останавливается.
+  const running = active && !paused && !scrubbing && (awake || !!series.videos);
+  const length = lines ? (lines.length * LINE_MS + 400) / 1000 : videoLength;
+  const visible = ui !== 'clean' || paused || scrubbing;
+
+  const seek = (seconds: number) => {
+    const to = Math.min(Math.max(0, seconds), Math.max(0, length - 0.2));
+    setTime(to);
     setFinished(false);
-    setPaused(false);
+    if (series.videos) store.saveClock(series.id, episode, to);
+    video.current?.seek(to);
   };
 
-  // Новая серия или возврат к слайду: начинаем сначала.
-  const [shown, setShown] = useState(episode);
-  if (shown !== episode) {
-    setShown(episode);
-    restart();
+  const [shown, setShown] = useState({ episode, active });
+  if (shown.episode !== episode || shown.active !== active) {
+    if (shown.episode !== episode) {
+      setTime(0);
+      setFinished(false);
+      setPaused(false);
+    }
+    setShown({ episode, active });
+    setUi('info');
   }
+
+  useEffect(() => {
+    if (!running || ui === 'clean') return;
+    const id = setTimeout(() => setUi('clean'), 4000);
+    return () => clearTimeout(id);
+  }, [running, ui, episode, time > 0 && flash?.key]);
+
+  useEffect(() => {
+    Animated.timing(fade, { toValue: visible ? 1 : 0, duration: 220, useNativeDriver: Platform.OS !== 'web' }).start();
+  }, [fade, visible]);
 
   const finish = () => {
     if (episode < total) {
@@ -59,7 +85,7 @@ export const Slide = memo(function Slide({ series, active, width, height, onSeri
       return;
     }
     store.setEpisode(series.id, 1);
-    restart();
+    seek(0);
     onSeriesEnd();
   };
   const finishRef = useRef(finish);
@@ -72,7 +98,7 @@ export const Slide = memo(function Slide({ series, active, width, height, onSeri
     let last = Date.now();
     const id = setInterval(() => {
       const now = Date.now();
-      const passed = Math.min(300, now - last);
+      const passed = Math.min(300, now - last) / 1000;
       last = now;
       setTime((t) => t + passed);
     }, 100);
@@ -85,129 +111,159 @@ export const Slide = memo(function Slide({ series, active, width, height, onSeri
   }, [over, running]);
 
   useEffect(() => {
-    if (!burst) return;
-    const id = setTimeout(() => setBurst(0), 700);
+    if (!flash) return;
+    const id = setTimeout(() => setFlash(null), 600);
     return () => clearTimeout(id);
-  }, [burst]);
+  }, [flash]);
   useEffect(() => () => clearTimeout(tapTimer.current), []);
 
-  const tap = () => {
+  const toggle = () => {
+    if (paused && finished) seek(0);
+    setPaused((p) => !p);
+    setUi('controls');
+  };
+  const jump = (by: number) => {
+    seek(time + by);
+    setFlash({ icon: by < 0 ? 'back10' : 'fwd10', side: by < 0 ? 'left' : 'right', key: Date.now() });
+  };
+
+  const tap = (e: GestureResponderEvent) => {
     const now = Date.now();
+    const x = e.nativeEvent.pageX;
     clearTimeout(tapTimer.current);
     if (now - lastTap.current < DOUBLE_TAP_MS) {
       lastTap.current = 0;
+      if (x < width / 3) return jump(-STEP);
+      if (x > (width * 2) / 3) return jump(STEP);
       if (!store.liked.includes(series.id)) store.toggleLike(series.id);
-      setBurst(now);
+      setFlash({ icon: 'heart', side: 'center', key: now });
       return;
     }
     lastTap.current = now;
-    tapTimer.current = setTimeout(() => (finished ? restart() : setPaused((p) => !p)), DOUBLE_TAP_MS);
+    tapTimer.current = setTimeout(() => setUi((u) => (u === 'controls' ? 'clean' : 'controls')), DOUBLE_TAP_MS);
   };
 
-  const line = lines ? Math.min(lines.length - 1, Math.floor(time / LINE_MS)) : 0;
-  const part = lines ? Math.min(1, time / length) : progress;
-  const caption = lines ? lines[line] : series.captions?.[episode - 1]?.find(([from, to]) => time >= from * 1000 && time < to * 1000)?.[2];
+  const line = lines ? Math.min(lines.length - 1, Math.floor((time * 1000) / LINE_MS)) : 0;
+  const caption = lines ? lines[line] : series.captions?.[episode - 1]?.find(([from, to]) => time >= from && time < to)?.[2];
   const liked = store.liked.includes(series.id);
   const saved = store.saved.includes(series.id);
+  // Через свойство, а не через style: иначе в браузере прозрачный слой перехватывает нажатия.
+  const touch = visible ? 'box-none' : 'none';
 
   return (
     <View style={{ width, height, backgroundColor: DEEP, overflow: 'hidden' }}>
       {series.videos ? (
-        <SlideVideo key={series.videos[episode - 1]} uri={series.videos[episode - 1]} running={running} muted={!store.sound} finished={finished} onProgress={(p, seconds) => {
-            setProgress(p);
-            setTime(seconds * 1000);
-          }} onEnd={() => finishRef.current()} />
+        <SlideVideo
+          ref={video}
+          series={series}
+          episode={episode}
+          running={running}
+          active={active}
+          onTime={(seconds, duration) => {
+            setTime(seconds);
+            setVideoLength(duration);
+          }}
+          onEnd={() => finishRef.current()}
+        />
       ) : (
         <Scene id={series.id} episode={episode} line={line} focus={series.focus ?? [[50, 50]]} running={running} width={width} height={height} />
       )}
-      <Pressable accessibilityRole="button" accessibilityLabel={paused ? 'Продолжить' : 'Пауза'} onPress={tap} style={[StyleSheet.absoluteFill, styles.center]}>
-        {paused && active ? (
-          <View style={styles.play}>
-            <Icon name="play" size={38} color="#fff" filled />
+      <Pressable accessibilityRole="button" accessibilityLabel="Показать кнопки" onPress={tap} style={StyleSheet.absoluteFill} />
+
+      <Animated.View pointerEvents={touch} style={[StyleSheet.absoluteFill, { opacity: fade }]}>
+        <View style={styles.shade}>
+          <Svg width="100%" height="100%">
+            <Defs>
+              <LinearGradient id={`shade-${series.id}`} x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={DEEP} stopOpacity={0} />
+                <Stop offset="1" stopColor={DEEP} stopOpacity={0.94} />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill={`url(#shade-${series.id})`} />
+          </Svg>
+        </View>
+        <View style={[styles.top, { top: insets.top + 12 }]}>
+          <Text style={styles.logo}>iCinema</Text>
+          {series.videos ? <Round icon={store.sound ? 'sound' : 'mute'} label="Звук" onPress={store.toggleSound} /> : null}
+        </View>
+        {ui === 'controls' || paused ? (
+          <View style={styles.controls}>
+            <Round icon="back10" label="Назад на 10 секунд" onPress={() => jump(-STEP)} />
+            <Pressable accessibilityRole="button" accessibilityLabel={paused ? 'Продолжить' : 'Пауза'} onPress={toggle} style={styles.play}>
+              <Icon name={paused ? 'play' : 'pause'} size={36} color={INK} filled={paused} />
+            </Pressable>
+            <Round icon="fwd10" label="Вперёд на 10 секунд" onPress={() => jump(STEP)} />
           </View>
         ) : null}
-        {burst ? <Icon name="heart" size={130} color={HOT} filled /> : null}
-      </Pressable>
-
-      <View style={[styles.top, { top: insets.top + 12 }]}>
-        <Text style={styles.logo}>iCinema</Text>
-        {series.videos ? <Round icon={store.sound ? 'sound' : 'mute'} label="Звук" on={store.sound} onPress={store.toggleSound} /> : null}
-      </View>
+        <View style={styles.rail}>
+          <Round icon="heart" label="Нравится" on={liked} onPress={() => store.toggleLike(series.id)} />
+          <Round
+            icon="save"
+            label="Сохранить"
+            on={saved}
+            onPress={() => {
+              store.toggleSave(series.id);
+              store.toast(saved ? 'Убрано из сохранённых' : 'Сохранено в «Моё»');
+            }}
+          />
+          {series.videos ? (
+            <Round
+              icon="shrink"
+              label="Свернуть в окошко"
+              onPress={() => {
+                store.setMini(series.id);
+                router.navigate('/catalog');
+              }}
+            />
+          ) : null}
+          <Round icon="flag" label="Пожаловаться" onPress={() => router.push({ pathname: '/report/[id]', params: { id: series.id } })} />
+        </View>
+      </Animated.View>
 
       <View style={styles.bottom}>
-        <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
-          <Defs>
-            <LinearGradient id={`shade-${series.id}`} x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={DEEP} stopOpacity={0} />
-              <Stop offset="0.55" stopColor={DEEP} stopOpacity={0.9} />
-              <Stop offset="1" stopColor={DEEP} />
-            </LinearGradient>
-          </Defs>
-          <Rect width="100%" height="100%" fill={`url(#shade-${series.id})`} />
-        </Svg>
-        <View style={styles.captionBox}>{caption ? <Text style={styles.caption}>{caption}</Text> : null}</View>
-        <Text style={styles.title}>{series.name}</Text>
-        <View style={styles.meta}>
-          <Text style={styles.metaText}>{`Серия ${episode} из ${total}`}</Text>
-          <Text style={styles.tag}>{episode <= series.free ? 'Бесплатно' : 'Открыта'}</Text>
-        </View>
-        <View style={styles.track}>
-          <View style={[styles.fill, { width: `${part * 100}%` }]} />
-        </View>
-        <Pressable accessibilityRole="button" onPress={finish} style={({ pressed }) => [styles.next, pressed && { opacity: 0.85 }]}>
-          <Text style={styles.nextText}>{episode < total ? `Дальше: серия ${episode + 1}` : 'Следующий сериал'}</Text>
-          <Icon name={episode < total ? (nextOpen ? 'next' : 'lock') : 'down'} size={20} color={INK} />
-        </Pressable>
+        {caption ? <Text style={styles.caption}>{caption}</Text> : null}
+        <Animated.View pointerEvents={touch} style={{ gap: 10, opacity: fade }}>
+          <View>
+            <Text style={styles.title}>{series.name}</Text>
+            <Text style={styles.metaText}>{`${series.genre}, ${series.age}. ${episode <= series.free ? 'Бесплатная серия' : 'Серия открыта'}`}</Text>
+          </View>
+          <View style={styles.row}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Серия ${episode} из ${total}. Все серии`} onPress={() => router.push({ pathname: '/series/[id]', params: { id: series.id } })} style={({ pressed }) => [styles.episodes, pressed && { opacity: 0.8 }]}>
+              <Icon name="list" size={20} color="#fff" />
+              <Text style={styles.episodesText}>{`Серия ${episode} из ${total}`}</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={episode < total ? `Дальше: серия ${episode + 1}` : 'Следующий сериал'} onPress={finish} style={({ pressed }) => [styles.next, pressed && { opacity: 0.85 }]}>
+              <Text style={styles.nextText}>Дальше</Text>
+              <Icon name={episode < total ? (nextOpen ? 'next' : 'lock') : 'down'} size={18} color={INK} />
+            </Pressable>
+          </View>
+        </Animated.View>
+        <Scrubber time={time} duration={length} expanded={visible} onSeek={seek} onScrub={setScrubbing} />
       </View>
 
-      <View style={styles.rail}>
-        <Round icon="heart" label="Нравится" on={liked} onPress={() => store.toggleLike(series.id)} />
-        <Round
-          icon="save"
-          label="Сохранить"
-          on={saved}
-          onPress={() => {
-            store.toggleSave(series.id);
-            store.toast(saved ? 'Убрано из сохранённых' : 'Сохранено в «Моё»');
-          }}
-        />
-        <Round icon="list" label="Все серии" onPress={() => router.push({ pathname: '/series/[id]', params: { id: series.id } })} />
-        <Round icon="flag" label="Пожаловаться" onPress={() => router.push({ pathname: '/report/[id]', params: { id: series.id } })} />
-      </View>
+      {flash ? (
+        <View style={[StyleSheet.absoluteFill, styles.flash, { alignItems: flash.side === 'left' ? 'flex-start' : flash.side === 'right' ? 'flex-end' : 'center' }]}>
+          <Icon name={flash.icon} size={flash.icon === 'heart' ? 130 : 64} color={flash.icon === 'heart' ? HOT : '#fff'} filled={flash.icon === 'heart'} />
+        </View>
+      ) : null}
     </View>
   );
 });
 
-type VideoProps = { uri: VideoFile; running: boolean; muted: boolean; finished: boolean; onProgress: (part: number, seconds: number) => void; onEnd: () => void };
+type VideoProps = { ref: Ref<Seekable>; series: Series; episode: number; running: boolean; active: boolean; onTime: (seconds: number, duration: number) => void; onEnd: () => void };
 
-function SlideVideo({ uri, running, muted, finished, onProgress, onEnd }: VideoProps) {
-  const player = useVideoPlayer(uri, (p) => {
-    p.timeUpdateEventInterval = 0.2;
-  });
-  const ended = useRef(false);
-
-  useEventListener(player, 'timeUpdate', ({ currentTime }) => {
-    if (player.duration > 0 && Number.isFinite(player.duration)) onProgress(Math.min(1, currentTime / player.duration), currentTime);
-  });
-  useEventListener(player, 'playToEnd', () => {
-    ended.current = true;
-    onEnd();
-  });
-
-  useEffect(() => {
-    player.muted = muted;
-  }, [player, muted]);
-
-  useEffect(() => {
-    if (!running) return player.pause();
-    if (ended.current && !finished) {
-      ended.current = false;
-      player.currentTime = 0;
-    }
-    player.play();
-  }, [player, running, finished]);
-
-  return <VideoView player={player} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} contentFit="cover" nativeControls={false} />;
+function SlideVideo({ ref, active, ...options }: VideoProps) {
+  const player = useEpisodePlayer(options);
+  useImperativeHandle(
+    ref,
+    () => ({
+      seek: (seconds) => {
+        player.currentTime = seconds;
+      },
+    }),
+    [player],
+  );
+  return <VideoView player={player} style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} contentFit="cover" nativeControls={false} allowsPictureInPicture={active} startsPictureInPictureAutomatically={active} />;
 }
 
 function Round({ icon, label, on, onPress }: { icon: IconName; label: string; on?: boolean; onPress: () => void }) {
@@ -219,21 +275,21 @@ function Round({ icon, label, on, onPress }: { icon: IconName; label: string; on
 }
 
 const styles = StyleSheet.create({
-  center: { alignItems: 'center', justifyContent: 'center' },
-  play: { padding: 20, borderRadius: 44, backgroundColor: 'rgba(29,6,13,0.72)' },
+  shade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 320, pointerEvents: 'none' },
   top: { position: 'absolute', left: 18, right: 12, minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pointerEvents: 'box-none' },
   logo: { fontFamily: FONT.display, fontSize: 20, color: '#fff', textShadowColor: 'rgba(29,6,13,0.75)', textShadowRadius: 10 },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 90, paddingHorizontal: 18, paddingBottom: 16, pointerEvents: 'box-none' },
-  captionBox: { minHeight: 70, alignItems: 'center', justifyContent: 'flex-end', marginBottom: 14, pointerEvents: 'none' },
-  caption: { fontFamily: FONT.heavy, fontSize: 20, lineHeight: 27, color: '#fff', textAlign: 'center', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, overflow: 'hidden', backgroundColor: 'rgba(29,6,13,0.78)' },
+  controls: { position: 'absolute', left: 0, right: 0, top: '38%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 22, pointerEvents: 'box-none' },
+  play: { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffeeec' },
+  bottom: { position: 'absolute', left: 18, right: 18, bottom: 6, pointerEvents: 'box-none' },
+  caption: { alignSelf: 'center', marginBottom: 14, maxWidth: '86%', fontFamily: FONT.heavy, fontSize: 19, lineHeight: 26, color: '#fff', textAlign: 'center', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, overflow: 'hidden', backgroundColor: 'rgba(29,6,13,0.72)', pointerEvents: 'none' },
   title: { fontFamily: FONT.display, fontSize: 20, lineHeight: 26, color: '#fff' },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 },
-  metaText: { fontFamily: FONT.regular, fontSize: 15, color: '#ffd9d6' },
-  tag: { fontFamily: FONT.heavy, fontSize: 13, color: INK, backgroundColor: '#ffeeec', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 11, overflow: 'hidden' },
-  track: { height: 4, borderRadius: 2, backgroundColor: '#7c4650', marginVertical: 12 },
-  fill: { height: 4, borderRadius: 2, backgroundColor: HOT },
-  next: { minHeight: 54, borderRadius: 16, backgroundColor: HOT, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
-  nextText: { fontFamily: FONT.heavy, fontSize: 17, color: INK },
-  rail: { position: 'absolute', right: 12, bottom: 250, gap: 12 },
-  round: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(29,6,13,0.72)' },
+  metaText: { fontFamily: FONT.regular, fontSize: 14, lineHeight: 20, color: '#ffd9d6' },
+  row: { flexDirection: 'row', gap: 10 },
+  episodes: { flex: 1, height: 46, paddingHorizontal: 14, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: 'rgba(255,238,236,0.2)' },
+  episodesText: { fontFamily: FONT.bold, fontSize: 16, color: '#fff' },
+  next: { height: 46, paddingHorizontal: 18, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: HOT },
+  nextText: { fontFamily: FONT.heavy, fontSize: 16, color: INK },
+  rail: { position: 'absolute', right: 12, bottom: 215, gap: 12 },
+  round: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(29,6,13,0.62)' },
+  flash: { justifyContent: 'center', paddingHorizontal: 40, pointerEvents: 'none' },
 });

@@ -40,7 +40,7 @@ npm test
 
 ## Тестовые видео
 
-В `assets/demo` лежат отрывки открытых фильмов [Sintel](https://durian.blender.org) и [Tears of Steel](https://mango.blender.org), © Blender Foundation, лицензия [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Отрывки нарезаны на серии, кадр обрезан под вертикальный экран, добавлены русские субтитры.
+В `assets/demo` лежат открытые фильмы [Sintel](https://durian.blender.org) и [Tears of Steel](https://mango.blender.org), © Blender Foundation, лицензия [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Фильмы нарезаны на серии (40 и 10), кадр обрезан под вертикальный экран, добавлены русские субтитры.
 
 ## Дальше
 

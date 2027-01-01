@@ -10,17 +10,19 @@ import { useStore } from '../../store';
 import { SOFT } from '../../theme';
 
 export default function Paywall() {
-  const params = useLocalSearchParams<{ id: string; plan?: Plan['id'] }>();
+  const params = useLocalSearchParams<{ id: string; plan?: Plan['id']; episode?: string }>();
   const store = useStore();
   const [picked, setPicked] = useState<Plan['id']>(params.plan ?? 'one');
   const series = store.find(params.id);
   if (!series) return <NotFound />;
+  // Открываем ту серию, которую человек выбрал, или первую платную.
+  const episode = Math.min(Number(params.episode) || series.free + 1, episodeCount(series));
   const plans = plansFor(series);
   const plan = plans.find((p) => p.id === picked) ?? plans[0];
   const info = (page: string) => router.push({ pathname: '/info/[page]', params: { page } });
 
   const buy = () => {
-    store.buy(series, plan.id);
+    store.buy(series, plan.id, episode);
     store.setTarget(series.id);
     store.toast(plan.id === 'one' ? 'Сериал открыт. Приятного просмотра!' : 'Все сериалы открыты!');
     router.dismissTo('/feed');
@@ -30,7 +32,7 @@ export default function Paywall() {
     <Screen mode="author" modal>
       <View style={{ gap: 6 }}>
         <Txt kind="title">{series.hook}</Txt>
-        <Txt muted>{`Продолжение в серии ${Math.min(series.free + 1, episodeCount(series))}. Выберите, как смотреть:`}</Txt>
+        <Txt muted>{`Продолжение в серии ${episode}. Выберите, как смотреть:`}</Txt>
       </View>
       <View style={{ gap: 10 }}>
         {plans.map((p) => (

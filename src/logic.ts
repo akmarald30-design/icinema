@@ -11,6 +11,20 @@ export type Access = { owned: string[]; sub: Sub };
 
 export const episodeCount = (s: Series) => s.videos?.length ?? s.episodes?.length ?? 0;
 
+/** «1 серия», «3 серии», «40 серий». */
+export const episodesText = (n: number) => {
+  const tens = n % 100;
+  const ones = n % 10;
+  const word = tens > 10 && tens < 20 ? 'серий' : ones === 1 ? 'серия' : ones > 1 && ones < 5 ? 'серии' : 'серий';
+  return `${n}\u00a0${word}`;
+};
+
+/** 75 секунд → «1:15». */
+export const clock = (seconds: number) => {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
 export const canWatch = (s: Series, episode: number, a: Access) =>
   episode <= s.free || a.sub !== '' || a.owned.includes(s.id);
 
@@ -36,7 +50,7 @@ export const plansFor = (s: Series): Plan[] => [
   {
     id: 'one',
     name: 'Только этот сериал',
-    note: `Все серии (${episodeCount(s)}), навсегда`,
+    note: `${episodesText(episodeCount(s))}, навсегда`,
     price: money(s.price),
     period: 'один раз',
     button: `Купить за ${money(s.price)}`,
