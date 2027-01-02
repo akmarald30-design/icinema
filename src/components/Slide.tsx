@@ -1,27 +1,29 @@
 import { router } from 'expo-router';
-import { VideoView } from 'expo-video';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { memo, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
-import { Animated, Platform, Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
+import { ActivityIndicator, Animated, Platform, Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import type { Series } from '../data/series';
+import type { Series, VideoFile } from '../data/series';
+import { keyAt } from '../data/keys';
 import { episodeCount } from '../logic';
 import { useStore } from '../store';
 import { DEEP, FONT, HOT, INK } from '../theme';
+import { FloatingKey } from './FloatingKey';
 import { Icon, type IconName } from './Icon';
 import { Scene } from './Scene';
 import { Scrubber } from './Scrubber';
-import { useEpisodePlayer } from './useEpisodePlayer';
+import { source, useEpisodePlayer } from './useEpisodePlayer';
 
 const LINE_MS = 3400;
 const DOUBLE_TAP_MS = 260;
 const STEP = 10;
 
-type Props = { series: Series; active: boolean; awake: boolean; width: number; height: number; onSeriesEnd: () => void };
+type Props = { series: Series; active: boolean; awake: boolean; width: number; height: number };
 type Seekable = { seek: (seconds: number) => void };
 
-export const Slide = memo(function Slide({ series, active, awake, width, height, onSeriesEnd }: Props) {
+export const Slide = memo(function Slide({ series, active, awake, width, height }: Props) {
   const store = useStore();
   const insets = useSafeAreaInsets();
   const episode = store.episodeOf(series);
@@ -46,6 +48,28 @@ export const Slide = memo(function Slide({ series, active, awake, width, height,
   const running = active && !paused && !scrubbing && (awake || !!series.videos);
   const length = lines ? (lines.length * LINE_MS + 400) / 1000 : videoLength;
   const visible = ui !== 'clean' || paused || scrubbing;
+
+  // Видео должно идти, но время стоит: сначала показываем, что серия загружается, потом предлагаем повторить.
+  const [stall, setStall] = useState<'' | 'wait' | 'fail'>('');
+  const [attempt, setAttempt] = useState(0);
+  const watching = running && awake && !!series.videos;
+  const [beat, setBeat] = useState('');
+  const pulse = `${episode} ${attempt} ${watching} ${time}`;
+  if (beat !== pulse) {
+    setBeat(pulse);
+    setStall('');
+  }
+  useEffect(() => {
+    if (!watching) return;
+    const wait = setTimeout(() => setStall('wait'), 900);
+    const fail = setTimeout(() => setStall('fail'), 12000);
+    return () => {
+      clearTimeout(wait);
+      clearTimeout(fail);
+    };
+  }, [watching, pulse]);
+  const key = active ? keyAt(series.id, episode, time, store.keys) : undefined;
+  const upcoming = active && nextOpen && length > 0 && time > Math.min(8, length * 0.4) ? series.videos?.[episode] : undefined;
 
   const seek = (seconds: number) => {
     const to = Math.min(Math.max(0, seconds), Math.max(0, length - 0.2));
@@ -86,7 +110,8 @@ export const Slide = memo(function Slide({ series, active, awake, width, height,
     }
     store.setEpisode(series.id, 1);
     seek(0);
-    onSeriesEnd();
+    setPaused(true);
+    router.push({ pathname: '/doors/[id]', params: { id: series.id } });
   };
   const finishRef = useRef(finish);
   useEffect(() => {
@@ -154,6 +179,7 @@ export const Slide = memo(function Slide({ series, active, awake, width, height,
     <View style={{ width, height, backgroundColor: DEEP, overflow: 'hidden' }}>
       {series.videos ? (
         <SlideVideo
+          key={attempt}
           ref={video}
           series={series}
           episode={episode}
@@ -164,10 +190,12 @@ export const Slide = memo(function Slide({ series, active, awake, width, height,
             setVideoLength(duration);
           }}
           onEnd={() => finishRef.current()}
+          onError={() => setStall('fail')}
         />
       ) : (
         <Scene id={series.id} episode={episode} line={line} focus={series.focus ?? [[50, 50]]} running={running} width={width} height={height} />
       )}
+      {upcoming ? <Preload key={episode} uri={upcoming} /> : null}
       <Pressable accessibilityRole="button" accessibilityLabel="Показать кнопки" onPress={tap} style={StyleSheet.absoluteFill} />
 
       <Animated.View pointerEvents={touch} style={[StyleSheet.absoluteFill, { opacity: fade }]}>
@@ -246,6 +274,23 @@ export const Slide = memo(function Slide({ series, active, awake, width, height,
         <Scrubber time={time} duration={length} expanded={visible} onSeek={seek} onScrub={setScrubbing} />
       </View>
 
+      {stall === 'wait' ? (
+        <View style={[StyleSheet.absoluteFill, styles.center, { pointerEvents: 'none' }]}>
+          <ActivityIndicator accessibilityLabel="Серия загружается" size="large" color="#ffeeec" />
+        </View>
+      ) : null}
+      {stall === 'fail' ? (
+        <View style={[StyleSheet.absoluteFill, styles.center, { pointerEvents: 'box-none' }]}>
+          <View style={styles.trouble}>
+            <Text style={styles.troubleText}>Серия не загрузилась. Проверьте интернет.</Text>
+            <Pressable accessibilityRole="button" onPress={() => setAttempt((n) => n + 1)} style={({ pressed }) => [styles.next, { justifyContent: 'center' }, pressed && { opacity: 0.85 }]}>
+              <Text style={styles.nextText}>Повторить</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
+      {key ? <FloatingKey key={key.id} x={key.x} y={key.y} onPress={() => store.takeKey(key.id)} /> : null}
+
       {flash ? (
         <View style={[StyleSheet.absoluteFill, styles.flash, { alignItems: flash.side === 'left' ? 'flex-start' : flash.side === 'right' ? 'flex-end' : 'center' }]}>
           <Icon name={flash.icon} size={flash.icon === 'heart' ? 130 : 64} color={flash.icon === 'heart' ? HOT : '#fff'} filled={flash.icon === 'heart'} />
@@ -255,7 +300,16 @@ export const Slide = memo(function Slide({ series, active, awake, width, height,
   );
 });
 
-type VideoProps = { ref: Ref<Seekable>; series: Series; episode: number; running: boolean; active: boolean; onTime: (seconds: number, duration: number) => void; onEnd: () => void };
+type VideoProps = { ref: Ref<Seekable>; series: Series; episode: number; running: boolean; active: boolean; onTime: (seconds: number, duration: number) => void; onEnd: () => void; onError: () => void };
+
+/** Заранее загружает следующую серию, чтобы она началась без паузы. */
+function Preload({ uri }: { uri: VideoFile }) {
+  const player = useVideoPlayer(source(uri), (p) => {
+    p.muted = true;
+  });
+  // В браузере видео загружается, только когда есть его окно. Держим его за краем экрана.
+  return Platform.OS === 'web' ? <VideoView player={player} nativeControls={false} style={{ position: 'absolute', left: -999, top: -999, width: 2, height: 2 }} /> : null;
+}
 
 function SlideVideo({ ref, active, ...options }: VideoProps) {
   const player = useEpisodePlayer(options);
@@ -296,5 +350,8 @@ const styles = StyleSheet.create({
   nextText: { fontFamily: FONT.heavy, fontSize: 16, color: INK },
   rail: { position: 'absolute', right: 12, bottom: 215, gap: 12 },
   round: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(29,6,13,0.62)' },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  trouble: { maxWidth: 280, padding: 20, gap: 14, borderRadius: 22, backgroundColor: 'rgba(29,6,13,0.92)' },
+  troubleText: { fontFamily: FONT.bold, fontSize: 17, lineHeight: 24, color: '#fff', textAlign: 'center' },
   flash: { justifyContent: 'center', paddingHorizontal: 40, pointerEvents: 'none' },
 });

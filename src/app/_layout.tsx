@@ -22,7 +22,7 @@ const Overlay = Platform.OS === 'ios' ? FullWindowOverlay : Fragment;
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 // У автора светлый фон, поэтому часы и батарея вверху экрана тёмные.
-const AUTHOR_PAGES = ['/join', '/cabinet', '/upload', '/payouts', '/rules'];
+const AUTHOR_PAGES = ['/authors', '/join', '/cabinet', '/upload', '/payouts', '/rules'];
 
 // По ссылке приложение открывают и на компьютере. Там оно остаётся шириной с телефон.
 export default function RootLayout() {
@@ -54,9 +54,15 @@ function App() {
         <Stack.Screen name="s/[id]" />
         <Stack.Screen name="(viewer)" options={{ animation: 'fade' }} />
         <Stack.Screen name="(author)" options={{ animation: 'fade' }} />
+        <Stack.Screen name="i/[code]" />
+        <Stack.Screen name="authors" />
         <Stack.Screen name="join" />
         <Stack.Screen name="series/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="paywall/[id]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="doors/[id]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="keys" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="invite" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="prize" options={{ presentation: 'modal' }} />
         <Stack.Screen name="report/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="info/[page]" options={{ presentation: 'modal' }} />
       </Stack>

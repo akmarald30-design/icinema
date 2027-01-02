@@ -4,10 +4,13 @@ import type { Series } from './data/series';
 export const TEST_MODE = true;
 
 export const STORE_FEE = 0.15;
+/** Примерная комиссия банка на сайте. Точную скажет договор. */
+export const WEB_FEE = 0.03;
 export const AUTHOR_SHARE = 0.7;
 
 export type Sub = '' | 'month' | 'half';
-export type Access = { owned: string[]; sub: Sub };
+/** opened: отдельные серии, открытые подарком, в виде «сериал:серия». */
+export type Access = { owned: string[]; sub: Sub; opened?: string[] };
 
 export const episodeCount = (s: Series) => s.videos?.length ?? s.episodes?.length ?? 0;
 
@@ -26,7 +29,7 @@ export const clock = (seconds: number) => {
 };
 
 export const canWatch = (s: Series, episode: number, a: Access) =>
-  episode <= s.free || a.sub !== '' || a.owned.includes(s.id);
+  episode <= s.free || a.sub !== '' || a.owned.includes(s.id) || !!a.opened?.includes(`${s.id}:${episode}`);
 
 /** Серия, с которой продолжать: сохранённая, но не дальше открытых. */
 export const resumeEpisode = (s: Series, saved: number | undefined, a: Access) => {
@@ -37,6 +40,8 @@ export const resumeEpisode = (s: Series, saved: number | undefined, a: Access) =
 /** Адрес, по которому приложение открывается в браузере. */
 export const SITE = 'https://akmarald30-design.github.io/icinema/';
 export const seriesLink = (id: string) => `${SITE}${id}/`;
+
+export const inviteLink = (code: string) => `${SITE}?i=${code}`;
 
 /** Номер серии из ссылки. Если его нет или он неправильный, возвращает null. */
 export const linkEpisode = (s: Series, raw?: string) => {
@@ -52,19 +57,25 @@ export const split = (gross: number) => {
   return { gross, fee, author, platform: net - author };
 };
 
+/** Сколько получит автор до налогов, если сериал купят столько-то человек. */
+export const authorIncome = (price: number, buyers: number, fee: number) => price * buyers * (1 - fee) * AUTHOR_SHARE;
+
 export const money = (n: number) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '\u00a0')}\u00a0₸`;
 
 export type Plan = { id: 'one' | 'month' | 'half'; name: string; note: string; price: string; period: string; button: string; terms: string };
 
-export const plansFor = (s: Series): Plan[] => [
+/** Цена сериала с призовой скидкой. */
+export const priceWith = (s: Series, coupon: number) => Math.round((s.price * (100 - coupon)) / 100);
+
+export const plansFor = (s: Series, coupon = 0): Plan[] => [
   {
     id: 'one',
     name: 'Только этот сериал',
-    note: `${episodesText(episodeCount(s))}, навсегда`,
-    price: money(s.price),
+    note: coupon ? `Ваш приз. Обычная цена ${money(s.price)}` : `${episodesText(episodeCount(s))}, навсегда`,
+    price: money(priceWith(s, coupon)),
     period: 'один раз',
-    button: `Купить за ${money(s.price)}`,
-    terms: 'Платите один раз, без подписки.',
+    button: coupon === 100 ? 'Открыть в подарок' : `Купить за ${money(priceWith(s, coupon))}`,
+    terms: coupon === 100 ? 'Платить не нужно.' : 'Платите один раз, без подписки.',
   },
   {
     id: 'month',

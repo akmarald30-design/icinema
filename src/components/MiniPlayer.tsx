@@ -44,7 +44,7 @@ function Window({ series }: { series: Series }) {
     onEnd: () => {
       if (episode < episodeCount(series) && store.can(series, episode + 1)) return store.setEpisode(series.id, episode + 1);
       store.setMini(null);
-      if (episode < episodeCount(series)) router.push({ pathname: '/paywall/[id]', params: { id: series.id } });
+      router.push({ pathname: episode < episodeCount(series) ? '/paywall/[id]' : '/doors/[id]', params: { id: series.id } });
     },
   });
 

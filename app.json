@@ -8,6 +8,7 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
+      "bundleIdentifier": "kz.icinema.app",
       "supportsTablet": false,
       "config": {
         "usesNonExemptEncryption": false
@@ -17,6 +18,7 @@
       }
     },
     "android": {
+      "package": "kz.icinema.app",
       "adaptiveIcon": {
         "backgroundColor": "#FF5A4F",
         "foregroundImage": "./assets/android-icon-foreground.png"

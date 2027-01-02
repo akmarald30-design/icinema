@@ -48,7 +48,7 @@ export default function SeriesLink() {
         {other === first ? null : <LinkButton label={other === 1 ? 'Начать с первой серии' : `Начало уже видели? Серия ${other}`} onPress={() => open(other)} />}
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Small label="Все сериалы" onPress={() => router.push('/catalog')} />
-          <Small label="Я автор" onPress={() => router.push('/cabinet')} />
+          <Small label="Стань автором" onPress={() => router.push('/authors')} />
         </View>
       </View>
     </View>

@@ -3,16 +3,19 @@ import { useVideoPlayer } from 'expo-video';
 import { useEffect, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
 
-import type { Series } from '../data/series';
+import type { Series, VideoFile } from '../data/series';
 import { useStore } from '../store';
 
-type Options = { series: Series; episode: number; running: boolean; onTime: (seconds: number, duration: number) => void; onEnd: () => void };
+type Options = { series: Series; episode: number; running: boolean; onTime: (seconds: number, duration: number) => void; onEnd: () => void; onError?: () => void };
+
+/** Видео с сервера телефон хранит после первого просмотра, поэтому повтор и следующая серия открываются сразу. */
+export const source = (uri: VideoFile) => (Platform.OS !== 'web' && typeof uri === 'string' && uri.startsWith('http') && !uri.includes('.m3u8') ? { uri, useCaching: true } : uri);
 
 /** Плеер одной серии. Запоминает секунду, чтобы лента и окошко продолжали друг за другом. */
-export function useEpisodePlayer({ series, episode, running, onTime, onEnd }: Options) {
+export function useEpisodePlayer({ series, episode, running, onTime, onEnd, onError }: Options) {
   const { sound, clockOf, saveClock } = useStore();
   const uri = series.videos![episode - 1];
-  const player = useVideoPlayer(uri, (p) => {
+  const player = useVideoPlayer(source(uri), (p) => {
     p.timeUpdateEventInterval = 0.25;
   });
   const loaded = useRef(false);
@@ -34,6 +37,7 @@ export function useEpisodePlayer({ series, episode, running, onTime, onEnd }: Op
   };
   useEventListener(player, 'statusChange', ({ status }) => {
     if (status === 'readyToPlay') start();
+    if (status === 'error') onError?.();
   });
   useEventListener(player, 'timeUpdate', ({ currentTime }) => {
     if (!(player.duration > 0) || !Number.isFinite(player.duration)) return;

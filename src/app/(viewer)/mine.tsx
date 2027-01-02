@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { KeysBanner } from '../../components/KeysBanner';
 import { SeriesGrid } from '../../components/SeriesGrid';
 import { Button, Card, Item, LinkButton, Screen, Txt } from '../../components/ui';
 import { useStore } from '../../store';
@@ -29,6 +30,10 @@ export default function Mine() {
           <Button label="Выбрать подписку" onPress={() => router.push({ pathname: '/paywall/[id]', params: { id: store.catalog[0].id, plan: 'month' } })} />
         ) : null}
       </Card>
+      <View style={{ gap: 8 }}>
+        <KeysBanner />
+        <Item icon="gift" label="Пригласить друга" note={store.gifts ? `Серий в подарок: ${store.gifts}` : 'Серия в подарок вам обоим'} onPress={() => router.push('/invite')} />
+      </View>
       {owned.length ? (
         <View style={{ gap: 8 }}>
           <Txt kind="heading">Куплено</Txt>
@@ -47,7 +52,7 @@ export default function Mine() {
       ) : null}
       <Txt kind="heading">Сохранённые</Txt>
       {saved.length ? <SeriesGrid items={saved} /> : <Txt muted>Нажмите на закладку во время просмотра, и сериал появится здесь.</Txt>}
-      <Button label="Я автор, хочу загрузить сериал" icon="plus" onPress={() => router.push('/cabinet')} />
+      <Button label="Я автор, хочу загрузить сериал" icon="plus" onPress={() => router.push('/authors')} />
       <View style={{ gap: 8 }}>
         {store.hidden.map((a) => (
           <Item key={a} label={`Скрыт: ${a}`} note="Нажмите, чтобы вернуть" icon="plus" onPress={() => store.unhide(a)} />

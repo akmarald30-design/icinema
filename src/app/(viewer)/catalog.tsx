@@ -2,6 +2,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
+import { Hero } from '../../components/Hero';
+import { KeysBanner } from '../../components/KeysBanner';
 import { SeriesGrid } from '../../components/SeriesGrid';
 import { Chip, Field, Item, Screen, Txt } from '../../components/ui';
 import { GENRES } from '../../data/series';
@@ -15,6 +17,8 @@ export default function Catalog() {
   const found = store.catalog.filter((s) => (genre === 'Все' || s.genre === genre) && s.name.toLowerCase().includes(query.trim().toLowerCase()));
   const started = store.catalog.filter((s) => (store.position[s.id] ?? 1) > 1);
 
+  const browsing = !query && genre === 'Все';
+
   return (
     <Screen mode="viewer" backLabel="На главную" onBack={() => router.dismissTo('/')}>
       <Txt kind="title">Что посмотреть</Txt>
@@ -24,7 +28,9 @@ export default function Catalog() {
           <Chip key={g} label={g} selected={g === genre} onPress={() => setGenre(g)} />
         ))}
       </ScrollView>
-      {started.length && !query && genre === 'Все' ? (
+      {browsing && store.catalog[0] ? <Hero series={store.catalog[0]} /> : null}
+      {browsing ? <KeysBanner /> : null}
+      {started.length && browsing ? (
         <View style={{ gap: 8 }}>
           <Txt kind="heading">Продолжить</Txt>
           {started.map((s) => (
@@ -41,6 +47,7 @@ export default function Catalog() {
           ))}
         </View>
       ) : null}
+      {browsing ? <Txt kind="heading">Все сериалы</Txt> : null}
       {found.length ? <SeriesGrid items={found} /> : <Txt muted>Ничего не нашлось</Txt>}
     </Screen>
   );

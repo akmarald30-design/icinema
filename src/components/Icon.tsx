@@ -29,6 +29,8 @@ const PATHS = {
   fwd10: 'M13 5l4 4-4 4M17 9h-7a5 5 0 0 0 0 10h6',
   shrink: 'M4 5h16v14H4zM12 12h8v7h-8z',
   check: 'M5 12l5 5 9-10',
+  gift: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C7 7 7 3 9 3s3 4 3 4 1-4 3-4 2 4-3 4',
+  key: 'M8 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 12h9M17 12v4M21 12v3',
 };
 
 export type IconName = keyof typeof PATHS;

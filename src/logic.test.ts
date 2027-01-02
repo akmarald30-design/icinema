@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { canWatch, clock, episodeCount, episodesText, linkEpisode, money, resumeEpisode, split } from './logic.ts';
+import { doorsFrom, keyAt, KEYS, KEY_SECONDS, secretOpen } from './data/keys.ts';
+import { PRIZES, prizeOf } from './data/prizes.ts';
+import { authorIncome, canWatch, clock, episodeCount, episodesText, linkEpisode, money, plansFor, priceWith, resumeEpisode, split } from './logic.ts';
 
 const s = { id: 'a', name: '', genre: '', author: '', age: '', hook: '', about: '', free: 2, price: 500, videos: ['1', '2', '3', '4'] };
 const none = { owned: [], sub: '' as const };
@@ -48,4 +50,44 @@ test('число серий склоняется по-русски', () => {
 test('время пишется минутами и секундами', () => {
   assert.equal(clock(5.9), '0:05');
   assert.equal(clock(75), '1:15');
+});
+
+test('ключ виден несколько секунд и только пока не найден', () => {
+  const k = KEYS[0];
+  assert.equal(keyAt(k.series, k.episode, k.at, [])?.id, k.id);
+  assert.equal(keyAt(k.series, k.episode, k.at + KEY_SECONDS, []), undefined);
+  assert.equal(keyAt(k.series, k.episode, k.at, [k.id]), undefined);
+  assert.equal(new Set(KEYS.map((x) => x.id)).size, 7);
+  assert.equal(secretOpen(KEYS.map((x) => x.id)), true);
+  assert.equal(secretOpen(KEYS.slice(1).map((x) => x.id)), false);
+});
+
+test('за дверями другие сериалы разных жанров', () => {
+  const list = ['Драма', 'Драма', 'Мульт', 'Триллер', 'Комедия'].map((genre, i) => ({ ...s, id: `s${i}`, genre }));
+  const doors = doorsFrom('s0', list, []);
+  assert.equal(doors.length, 3);
+  assert.equal(new Set(doors.map((d) => d.series.genre)).size, 3);
+  assert.ok(doors.every((d) => d.series.id !== 's0'));
+});
+
+test('приз меняется каждый месяц и по кругу проходит все', () => {
+  const year = [0, 1, 2, 3].map((m) => prizeOf(new Date(2027, m, 1)).id);
+  assert.equal(new Set(year).size, PRIZES.length);
+});
+
+test('призовая скидка меняет только цену одного сериала', () => {
+  assert.equal(priceWith(s, 50), 250);
+  assert.equal(plansFor(s, 100)[0].button, 'Открыть в подарок');
+  assert.equal(plansFor(s, 50)[1].price, plansFor(s)[1].price);
+});
+
+test('калькулятор автора считает 70% после комиссии', () => {
+  assert.equal(Math.round(authorIncome(500, 100, 0.03)), 33950);
+  assert.equal(Math.round(authorIncome(500, 100, 0.15)), 29750);
+});
+
+test('подарок открывает только одну серию', () => {
+  const a = { owned: [], sub: '' as const, opened: ['a:3'] };
+  assert.equal(canWatch(s, 3, a), true);
+  assert.equal(canWatch(s, 4, a), false);
 });

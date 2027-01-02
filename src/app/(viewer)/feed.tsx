@@ -1,17 +1,16 @@
 import { router, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, FlatList, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { AppState, ScrollView, View, type ScrollViewInstance, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 
 import { Slide } from '../../components/Slide';
 import { Screen, Txt } from '../../components/ui';
-import type { Series } from '../../data/series';
 import { useStore } from '../../store';
 import { DEEP } from '../../theme';
 
 export default function Feed() {
   const { catalog, target, setTarget } = useStore();
   const focused = useIsFocused();
-  const list = useRef<FlatList<Series>>(null);
+  const list = useRef<ScrollViewInstance>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [index, setIndex] = useState(0);
   const [awake, setAwake] = useState(true);
@@ -22,9 +21,9 @@ export default function Feed() {
     return () => sub.remove();
   }, []);
 
-  const go = useCallback((i: number, animated: boolean) => {
+  const go = useCallback((i: number) => {
     setIndex(i);
-    list.current?.scrollToOffset({ offset: i * size.height, animated });
+    list.current?.scrollTo({ y: i * size.height, animated: false });
   }, [size.height]);
 
   // Сериал выбрали в каталоге: показываем его.
@@ -32,7 +31,7 @@ export default function Feed() {
     if (!target || !size.height || !focused) return;
     const i = catalog.findIndex((s) => s.id === target);
     const id = setTimeout(() => {
-      if (i >= 0) go(i, false);
+      if (i >= 0) go(i);
       setTarget(null);
     }, 0);
     return () => clearTimeout(id);
@@ -60,22 +59,14 @@ export default function Feed() {
         if (width && height) setSize({ width, height });
       }}>
       {size.height ? (
-        <FlatList
-          ref={list}
-          data={catalog}
-          keyExtractor={(s) => s.id}
-          pagingEnabled
-          showsVerticalScrollIndicator={false}
-          onScroll={onScroll}
-          scrollEventThrottle={16}
-          initialNumToRender={1}
-          maxToRenderPerBatch={1}
-          windowSize={3}
-          getItemLayout={(_, i) => ({ length: size.height, offset: size.height * i, index: i })}
-          renderItem={({ item, index: i }) => (
-            <Slide series={item} active={i === current && focused} awake={awake} width={size.width} height={size.height} onSeriesEnd={() => go((i + 1) % catalog.length, i + 1 < catalog.length)} />
-          )}
-        />
+        <ScrollView ref={list} pagingEnabled showsVerticalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={16}>
+          {/* Место есть под каждый сериал, поэтому прокрутка к любому точная. Рисуем только текущий и соседние. */}
+          {catalog.map((item, i) => (
+            <View key={item.id} style={size}>
+              {Math.abs(i - current) <= 1 ? <Slide series={item} active={i === current && focused} awake={awake} width={size.width} height={size.height} /> : null}
+            </View>
+          ))}
+        </ScrollView>
       ) : null}
     </View>
   );
