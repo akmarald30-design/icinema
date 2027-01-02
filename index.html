@@ -36,7 +36,7 @@ fetch(__B+'f/sintel01.mp4',{headers:{Range:'bytes=0-1'}}).then(r=>{whole=r.statu
 var __his,__loc;{
 // Ссылка вида ?s=sintel&e=2 открывает страницу сериала.
 const q=new URLSearchParams(location.search),s0=q.get('s'),e0=q.get('e');
-const st=[{s:null,u:new URL(s0?'/s/'+encodeURIComponent(s0)+(e0?'?e='+encodeURIComponent(e0):''):'/','https://icinema.local')}];let i=0;
+const st=[{s:null,u:new URL(s0?'/s/'+encodeURIComponent(s0)+(e0?'?e='+encodeURIComponent(e0):''):q.get('i')?'/i/'+encodeURIComponent(q.get('i')):q.get('p')==='authors'?'/authors':'/','https://icinema.local')}];let i=0;
 // Когда страница открыта сама по себе, кнопка «Назад» телефона листает экраны приложения.
 const H=window.top===window?window.history:null,fire=()=>dispatchEvent(new PopStateEvent('popstate',{state:st[i].s}));
 if(H){H.replaceState({k:0},'');addEventListener('popstate',e=>{if(!e.isTrusted)return;e.stopImmediatePropagation();i=Math.min(st.length-1,Math.max(0,e.state?.k??0));fire()},true)}
